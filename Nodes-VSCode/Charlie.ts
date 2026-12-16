@@ -29,6 +29,9 @@ class Charlie extends BaseObject {
     private plats: Array<Rectangle>;
     private testingRect: Rectangle;
 
+    private static readonly HIT_OFFSET_X = 10;
+    private static readonly FEET_TRIM = 10;
+
     constructor(
         x: number,
         y: number,
@@ -73,8 +76,15 @@ class Charlie extends BaseObject {
         /** If a collision is not detected with
             the floor then Charlie must be falling
         **/
-        if (this.GetVelocityY(4) != 0) {
+        // console.log('plats:', this.plats.length,
+        //     'feet y:', this.m_y + this.m_height,
+        //     'tops:', this.plats.map(p => p.top),
+        //     'lefts/rights:', this.plats.map(p => [p.left, p.right]));
+
+        if (this.GetVelocityY(4) === 4) {
             this.m_falling = true;
+        } else {
+            this.m_y += this.GetVelocityY(4);
         }
         if (this.m_animTimer > 0.4) {
             this.m_frame = (this.m_frame + 1) % 8;
@@ -180,9 +190,11 @@ class Charlie extends BaseObject {
                 this.m_animTimer = 0;
                 this.m_t += this.m_increment;
                 this.m_shift = this.m_amplitude * Math.sin(this.m_t);
-                //this.m_y = this.m_startYPosition - this.m_shift;
-                let test = this.m_startYPosition - this.m_shift;
-                this.m_y = this.m_startYPosition - this.GetVelocityY(this.m_shift);
+                // //this.m_y = this.m_startYPosition - this.m_shift;
+                // let test = this.m_startYPosition - this.m_shift;
+                // this.m_y = this.m_startYPosition - this.GetVelocityY(this.m_shift);
+                const targetY = this.m_startYPosition - this.m_shift;
+                this.m_y += this.GetVelocityY(targetY - this.m_y);
             }
             // this.m_x -= 4;
             this.m_x -= this.GetVelocityX(4);
@@ -229,94 +241,54 @@ class Charlie extends BaseObject {
         }
     }
 
-    /**
-    * This method wil return a velocity of either 0 if a collision is found,
-    * else the original value passed to the method.
-    *
-    * @param speed - Walking speed
-    */
+    private HitboxAt(dx: number, dy: number, trimFeet = false): Rectangle {
+        return new Rectangle(
+            this.m_x + Charlie.HIT_OFFSET_X + dx,
+            this.m_y + dy,
+            this.m_width + 10,
+            this.m_height - (trimFeet ? Charlie.FEET_TRIM : 0));
+    }
+
+    private IsBlocked(box: Rectangle): boolean {
+        this.testingRect = box;
+        return this.plats.some(p => box.Intersects(p));
+    }
+
     public GetVelocityX(speed: number): number {
-        let pixelMovement: number = 0;
-        let pixels: number = 0;
-        if (speed != 0) {
-            if (speed > 0) {
-                for (let increment: number = 0; increment < speed; increment++) {
-                    pixelMovement = this.CheckForHorizontalIntersections(++pixels);
-                }
-            }
-            else if (speed < 0) {
-                for (let increment: number = 0; increment > speed; increment--) {
-                    pixelMovement = this.CheckForHorizontalIntersections(--pixels);
-                }
-            }
+        /** Returns how many pixels Charlie can move horizontally (signed), up to `speed`. */
+        speed = Math.round(speed);
+        const step = Math.sign(speed);
+        let moved = 0;
+        for (let i = 0; i < Math.abs(speed); i++) {
+            if (this.IsBlocked(this.HitboxAt(moved + step, 0, true))) break;
+            moved += step;
         }
-        return pixelMovement;
+        return moved;
     }
 
-    /**
-     * This method will return a velocity of 0 if a collision is found.
-     *
-     * @param increment - Falling speed
-     */
-    private CheckForHorizontalIntersections(increment: number): number {
-        let testRect: Rectangle = this.UpdateBoundingRectangle(increment);
-        // Fudge
-        testRect.Height = -10;
-        this.testingRect = testRect;
-        let blocker: number = 1;
-        this.plats.forEach((element: Rectangle) => {
-            if (blocker != 0 && testRect.Intersects(element)) {
-                blocker = 0;
-            }
-        });
-        return blocker != 0 ? increment : blocker;
-    }
-
-    /**
-     * This method wil return a velocity of either 0 if a collision is found,
-     * else return the original value passed to the method.
-     *
-     * @param speed - Falling speed
-     */
     public GetVelocityY(speed: number): number {
-        let pixelMovement: number = 0;
-        let pixels: number = 0;
-        if (speed != 0) {
-            if (speed > 0) {
-                for (let increment: number = 0; increment < speed; increment++) {
-                    pixelMovement = this.CheckForVerticalIntersections(++pixels);
-                }
+        /** Returns how many pixels Charlie can move vertically (signed, +down), up to `speed`. */
+        speed = Math.round(speed);
+        const step = Math.sign(speed);
+        let moved = 0;
+        for (let i = 0; i < Math.abs(speed); i++) {
+            if (this.IsBlocked(this.HitboxAt(0, moved + step))) {
+                if (step > 0) this.m_falling = false; // landed
+                break;
             }
-            else if (speed < 0) {
-                for (let increment: number = 0; increment > speed; increment--) {
-                    pixelMovement = this.CheckForVerticalIntersections(--pixels);
-                }
-            }
+            moved += step;
         }
-        return pixelMovement;
+        return moved;
     }
 
-    private CheckForVerticalIntersections(increment: number): number {
-        let charlieRectangle: Rectangle = this.UpdateBoundingRectangle(increment);
-        this.testingRect = charlieRectangle;
-        let blocker: number = 1;
-        this.plats.forEach((platform: Rectangle) => {
-            if (blocker != 0 && charlieRectangle.Intersects(platform)) {
-                blocker = 0;
-                this.m_falling = false;
-            }
-        });
-        return blocker != 0 ? increment : blocker;
-    }
-
-    private UpdateBoundingRectangle(increment: number): Rectangle {
-        if (this.m_direction == direction.FACE_RIGHT) {
-            return new Rectangle(this.m_x + 10, this.m_y, this.m_width + 10, this.m_height);
-        }
-        else {
-            return new Rectangle(this.m_x + increment, this.m_y, this.m_width + 10, this.m_height);
-        }
-    }
+    // private UpdateBoundingRectangle(increment: number): Rectangle {
+    //     if (this.m_direction == direction.FACE_RIGHT) {
+    //         return new Rectangle(this.m_x + 10, this.m_y, this.m_width + 10, this.m_height);
+    //     }
+    //     else {
+    //         return new Rectangle(this.m_x + increment, this.m_y, this.m_width + 10, this.m_height);
+    //     }
+    // }
 
     public Draw(ctx: CanvasRenderingContext2D): void {
 
@@ -367,31 +339,18 @@ class Charlie extends BaseObject {
         }
     }
 
-    // public NewCollisions(colliders: any): void {
-    //     let drop = true;
-    //     colliders.forEach((collider: Rectangle) => {
-    //         if (this.BoundingRectangle.Intersects(collider)) {
-    //             drop = false;
-    //         }
-    //     });
-    //     this.m_falling = drop ? true : false;
-    // }
-
     public get X(): number { return this.m_x; }
     public set X(value: number) { this.m_x = value; }
     public get Y(): number { return this.m_y; }
     public set Y(value: number) { this.m_y = value; }
+
     public set ScreenCounter(value: number) { this.m_screenCounter = value; }
     public get ScreenCounter() { return this.m_screenCounter; }
-    // public get BoundingRectangle(): Rectangle { return new Rectangle(this.m_x + 10, this.m_y, this.m_width, this.m_height); }
-    public get BoundingRectangle(): Rectangle { return this.UpdateBoundingRectangle(0); }
-
     public set Walls(value: Array<Rectangle>) { this.m_walls = value; }
-    public set EdibleWalls(value: Array<Rectangle>) { this.m_edibleWalls = value; }
-
-    public set Plats(value: Array<Rectangle>) { this.plats = value; }
-
     public get BelowMoonSurface(): boolean { return this.m_belowSurface; }
+
+    public set EdibleWalls(value: Array<Rectangle>) { this.m_edibleWalls = value; }
+    public set Plats(value: Array<Rectangle>) { this.plats = value; }
     public get SittingDown(): boolean { return this.m_sittingDown; }
     public set SittingDown(value: boolean) { this.m_sittingDown = value; }
     public set SeatingFrame(value: number) { this.m_offsetY = value; }
@@ -414,6 +373,8 @@ class Charlie extends BaseObject {
             this.m_startYPosition = value;
         }
     }
+
+    public get BoundingRectangle(): Rectangle { return this.HitboxAt(0, 0); }
 }
 
 export = Charlie;
