@@ -4,6 +4,21 @@ import { direction } from "./Direction";
 
 class BaseObject {
 
+
+    private readonly hitOffsetX = 10;
+    private readonly hitW = 64;
+    private readonly hitH = 64;
+
+    private velocityX = -120;
+    private velocityY = 90;
+    private dt = 0.016;
+    private screen;
+
+    protected get hitbox(): Rectangle {
+        return new Rectangle(this.m_x + this.hitOffsetX, this.m_y, this.hitW, this.hitH, this.m_name);
+    }
+
+
     protected m_texture: HTMLCanvasElement;
     protected m_walls: Array<Rectangle> = [];
     protected m_edibleWalls: Array<Rectangle> = [];
@@ -41,12 +56,73 @@ class BaseObject {
         this.m_offsetY = 0;
         this.m_animTimer = 0;
         this.m_name = "";
+        this.screen = new Rectangle(0, 0, 800, 500 - this.m_height);
     }
 
     public Reset(): void {
         this.m_x = 400;
         this.m_y = 50;
     }
+
+    protected CollisionChecks(){
+        // ---- Horizontal ----
+        this.m_x += this.velocityX * this.dt;
+        for (const wall of this.m_walls) {
+            if (!this.hitbox.Intersects(wall)) continue;
+
+            // console.log('before', this.m_x, this.m_y,
+            //     'wall', wall.left, wall.right, wall.top, wall.bottom);
+
+            if (this.velocityX > 0) {
+                // moving right, hit wall's left side
+                this.m_x = wall.left - this.hitW - this.hitOffsetX;
+                this.velocityX = -Math.abs(this.velocityX);
+            } else {
+                // moving left, hit wall's right side
+                this.m_x = wall.right - this.hitOffsetX;
+                this.velocityX = Math.abs(this.velocityX);
+            }
+
+            console.log('after', this.m_x);
+        }
+
+        // ---- Vertical ----
+        this.m_y += this.velocityY * this.dt;
+        for (const wall of this.m_walls) {
+            if (!this.hitbox.Intersects(wall)) continue;
+
+            if (this.velocityY > 0) {
+                // moving down, hit top of obstacle
+                this.m_y = wall.top - this.hitH;
+                this.velocityY = -Math.abs(this.velocityY);
+            } else {
+                // moving up, hit underside of obstacle
+                this.m_y = wall.bottom;
+                this.velocityY = Math.abs(this.velocityY);
+            }
+        }
+
+        // ---- Screen bounds ----
+        if (this.m_y < this.screen.top) {
+            this.m_y = this.screen.top;
+            this.velocityY = Math.abs(this.velocityY);
+        } else if (this.m_y + this.hitH > this.screen.bottom) {
+            this.m_y = this.screen.bottom - this.hitH;
+            this.velocityY = -Math.abs(this.velocityY);
+        }
+
+        if (this.m_x + this.hitOffsetX < this.screen.left) {
+            this.m_x = this.screen.left - this.hitOffsetX;
+            this.velocityX = Math.abs(this.velocityX);
+        } else if (this.m_x + this.hitOffsetX + this.hitW > this.screen.right) {
+            this.m_x = this.screen.right - this.hitOffsetX - this.hitW;
+            this.velocityX = -Math.abs(this.velocityX);
+        }
+
+        // // Keep the public rectangle in sync for drawing / other code
+        // this.m_rectangle = this.hitbox;
+    }
+
 
     public Draw(ctx: CanvasRenderingContext2D): void { /* TODO document why this method 'Update' is empty */ }
 
