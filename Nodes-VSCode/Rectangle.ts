@@ -87,7 +87,16 @@
         return this.m_otherTiles;
     }
 
-    public Intersects(rectangle: Rectangle): boolean {
+    public Intersects(other: Rectangle): boolean {
+        return other.left   < this.right  &&
+            this.left    < other.right &&
+            other.top    < this.bottom &&
+            this.top     < other.bottom;
+    }
+
+
+
+    public IntersectsInsects(rectangle: Rectangle): boolean {
         // To-do remove the debug code below
         // let a = rectangle.left < this.x + this.m_width;
         // let b = this.x < (rectangle.left + rectangle.right);
