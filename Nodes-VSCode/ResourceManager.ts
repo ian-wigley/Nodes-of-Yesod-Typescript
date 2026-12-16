@@ -16,10 +16,10 @@ import TelePort = require("TelePort");
 import Tile = require("Tile");
 
 class ResourceManager {
-    private m_sprites: HTMLCanvasElement;
-    private m_enemies: Array<Enemy> = [];
-    private m_screen: ScreenInfo;
+    private readonly m_sprites: HTMLCanvasElement;
+    private readonly m_screen: ScreenInfo;
     private jsonTiles: any = [];
+    private m_enemies: Array<Enemy> = [];
 
     constructor(
         gameSprites: HTMLCanvasElement,
@@ -27,7 +27,7 @@ class ResourceManager {
     ) {
         this.m_sprites = gameSprites;
         this.m_screen = screenInfo;
-        this.m_enemies = new Array();
+        this.m_enemies = [];
     }
 
     public Init(): void {
@@ -35,7 +35,7 @@ class ResourceManager {
     }
 
     private LoadJSON(): void {
-        let tempData: any = [];
+        // let tempData: any = [];
         let jsonLevels;
         let levels: string;
         let rawFile = new XMLHttpRequest();
@@ -53,10 +53,9 @@ class ResourceManager {
                 }
             }
 
-            rawFile.onloadend = function () {
-                // console.log(tempData);
-                tempData = [];
-            }
+            // rawFile.onloadend = function () {
+            //     tempData = [];
+            // }
         };
     }
 
@@ -107,6 +106,7 @@ class ResourceManager {
                 }
             }
         }
+
         // Configure the floating enemies
         for (let j = 0; j < 3; j++) {
             let floatingEnemies = Math.ceil(Math.random() * 6);
@@ -123,6 +123,7 @@ class ResourceManager {
                     blueThingy.Debug = true;
                     this.m_enemies.push(blueThingy);
                     break;
+                case 3:
                 case 6:
                     let chasingEnemy: ChasingEnemy = new ChasingEnemy(300, 300, 1, this.m_sprites, rectangles, this.m_screen);
                     chasingEnemy.Debug = true;
