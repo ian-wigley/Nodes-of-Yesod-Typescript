@@ -10,10 +10,10 @@ import Rocket = require("Rocket");
 import ScreenInfo = require("ScreenInfo");
 import Star = require("Star");
 import Tile = require("./Tile");
-import { charliesState } from "./CharliesState";
-import { gameMode } from "./GameState";
-import { moleState } from "./MoleState";
-import { direction } from "./Direction";
+import {charliesState} from "./CharliesState";
+import {gameMode} from "./GameState";
+import {moleState} from "./MoleState";
+import {direction} from "./Direction";
 
 class Nodes {
 
@@ -87,7 +87,6 @@ class Nodes {
     private screenInfo!: ScreenInfo;
     private gravityStick: number = 0;
     private sineCounter: number = 0;
-
     private scrollText: string = "NODES OF YESOD REMAKE        CATCH A MOLE,  FIND A HOLE,  JUMP RIGHT DOWN,  AND START TO ROLL.  WHAT YOU DO IS FIND A CLUE,  OF RED, MAGENTA, GREEN OR BLUE.  TAKE SOME TIME,  DESCEND AND CLIMB,  GO AND FIND THE RÿGHT ALCHIEMS.  THE TASK IS PLAIN,  WITH EÿGHT THE SAME,  SEEK THE MONOLITH AND THATS THE GAME.      CTRL TO ABORT GAME      RETURN TO PAUSE THE GAME   ";
 
     private debug: boolean = true;
@@ -141,7 +140,7 @@ class Nodes {
         this.resourceManager.Init();
 
         // Create the Actors
-        this.charlie = new Charlie(150, 320, this.gameSprites, this.screenInfo);
+        this.charlie = new Charlie(150, 310, this.gameSprites, this.screenInfo);
         this.mole = new Mole(this.gameSprites, this.screenInfo, this.resourceManager);
         this.earth = new Earth(this.gameSprites, this.screenInfo);
         this.rocket = new Rocket(this.gameSprites, this.screenInfo);
@@ -312,15 +311,24 @@ class Nodes {
         this.screen = this.resourceManager.GetScreenTiles(this.screenCounter);
     }
 
+
+
+    /** Level data stores right/bottom as width/height. Convert to real Rectangles. */
+    private ToRectangles(list: any[]): Array<Rectangle> {
+        return list.map(rect => rect instanceof Rectangle
+            ? rect
+            : new Rectangle(rect.left, rect.top, rect.right, rect.bottom,
+                rect.name, rect.tileIds, rect.otherScreen, rect.otherTiles));
+    }
+
     private ChangeScreen(): void {
         this.UpdateScreenCounter();
         this.InitialiseScreen();
-        let clone = [...this.screen.rectangleList];
-        this.rects = clone;
+        this.rects = this.ToRectangles(this.screen.rectangleList);
         this.charlie.Plats = this.rects;
         if (this.screen.name.includes("BelowMoon")) {
             this.walkingEnemies = this.screen.enemies;
-            this.edibleWalls = this.screen.edibleWall;
+            this.edibleWalls = this.ToRectangles(this.screen.edibleWall);
             this.resourceManager.ConfigureEnemies(this.rects, this.walkingEnemies, this.edibleWalls);
             this.edibleWalls.forEach(ed => { this.rects.push(ed); });
         }
@@ -578,7 +586,7 @@ class Nodes {
 
     private CheckIfMoleIsCaught(): void {
         if (this.molestate == moleState.Free && this.mole.MoleScreen == this.screenCounter) {
-            let moley: any = { left: this.mole.X, top: this.mole.X, right: 64, bottom: 64, Name: "Mole" };
+            let moley: any = { left: this.mole.X, top: this.mole.Y, right: 64, bottom: 64, Name: "Mole" };
             if (this.charlie.BoundingRectangle.Intersects(moley)) {
                 this.molestate = moleState.Caught;
             }
