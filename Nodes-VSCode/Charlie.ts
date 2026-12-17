@@ -29,8 +29,8 @@ class Charlie extends BaseObject {
     private plats: Array<Rectangle>;
     private testingRect: Rectangle;
 
-    private static readonly HIT_OFFSET_X = 10;
-    private static readonly FEET_TRIM = 10;
+    private static readonly hitOffsetX = 10;
+    private static readonly feetTrim = 10;
 
     constructor(
         x: number,
@@ -76,11 +76,6 @@ class Charlie extends BaseObject {
         /** If a collision is not detected with
             the floor then Charlie must be falling
         **/
-        // console.log('plats:', this.plats.length,
-        //     'feet y:', this.m_y + this.m_height,
-        //     'tops:', this.plats.map(p => p.top),
-        //     'lefts/rights:', this.plats.map(p => [p.left, p.right]));
-
         if (this.GetVelocityY(4) === 4) {
             this.m_falling = true;
         } else {
@@ -241,12 +236,12 @@ class Charlie extends BaseObject {
         }
     }
 
-    private HitboxAt(dx: number, dy: number, trimFeet = false): Rectangle {
+    private UpdateBoundingRectangle(dx: number, dy: number, trimFeet = false): Rectangle {
         return new Rectangle(
-            this.m_x + Charlie.HIT_OFFSET_X + dx,
+            this.m_x + Charlie.hitOffsetX + dx,
             this.m_y + dy,
             this.m_width + 10,
-            this.m_height - (trimFeet ? Charlie.FEET_TRIM : 0));
+            this.m_height - (trimFeet ? Charlie.feetTrim : 0));
     }
 
     private IsBlocked(box: Rectangle): boolean {
@@ -260,7 +255,7 @@ class Charlie extends BaseObject {
         const step = Math.sign(speed);
         let moved = 0;
         for (let i = 0; i < Math.abs(speed); i++) {
-            if (this.IsBlocked(this.HitboxAt(moved + step, 0, true))) break;
+            if (this.IsBlocked(this.UpdateBoundingRectangle(moved + step, 0, true))) break;
             moved += step;
         }
         return moved;
@@ -272,23 +267,14 @@ class Charlie extends BaseObject {
         const step = Math.sign(speed);
         let moved = 0;
         for (let i = 0; i < Math.abs(speed); i++) {
-            if (this.IsBlocked(this.HitboxAt(0, moved + step))) {
-                if (step > 0) this.m_falling = false; // landed
+            if (this.IsBlocked(this.UpdateBoundingRectangle(0, moved + step))) {
+                if (step > 0) this.m_falling = false;
                 break;
             }
             moved += step;
         }
         return moved;
     }
-
-    // private UpdateBoundingRectangle(increment: number): Rectangle {
-    //     if (this.m_direction == direction.FACE_RIGHT) {
-    //         return new Rectangle(this.m_x + 10, this.m_y, this.m_width + 10, this.m_height);
-    //     }
-    //     else {
-    //         return new Rectangle(this.m_x + increment, this.m_y, this.m_width + 10, this.m_height);
-    //     }
-    // }
 
     public Draw(ctx: CanvasRenderingContext2D): void {
 
@@ -374,7 +360,7 @@ class Charlie extends BaseObject {
         }
     }
 
-    public get BoundingRectangle(): Rectangle { return this.HitboxAt(0, 0); }
+    public get BoundingRectangle(): Rectangle { return this.UpdateBoundingRectangle(0, 0); }
 }
 
 export = Charlie;
