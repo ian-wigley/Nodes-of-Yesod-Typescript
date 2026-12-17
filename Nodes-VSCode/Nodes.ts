@@ -311,8 +311,6 @@ class Nodes {
         this.screen = this.resourceManager.GetScreenTiles(this.screenCounter);
     }
 
-
-
     /** Level data stores right/bottom as width/height. Convert to real Rectangles. */
     private ToRectangles(list: any[]): Array<Rectangle> {
         return list.map(rect => rect instanceof Rectangle
@@ -457,9 +455,9 @@ class Nodes {
 
         if (updateEdibleWalls) {
             this.InitialiseScreen();
-            this.rects = this.screen.rectangleList;
+            this.rects = this.ToRectangles(this.screen.rectangleList);
             this.charlie.Plats = this.rects;
-            this.edibleWalls = this.screen.edibleWall;
+            this.edibleWalls = this.ToRectangles(this.screen.edibleWall);
         }
     }
 
@@ -586,7 +584,7 @@ class Nodes {
 
     private CheckIfMoleIsCaught(): void {
         if (this.molestate == moleState.Free && this.mole.MoleScreen == this.screenCounter) {
-            let moley: any = { left: this.mole.X, top: this.mole.Y, right: 64, bottom: 64, Name: "Mole" };
+            const moley = new Rectangle(this.mole.X, this.mole.Y, 64, 64, "Mole");
             if (this.charlie.BoundingRectangle.Intersects(moley)) {
                 this.molestate = moleState.Caught;
             }
@@ -622,10 +620,12 @@ class Nodes {
                 }
                 if (this.debug) {
                     this.rects.forEach((element: Rectangle) => {
-                        this.DrawDebugRectangles(element.left, element.top, element.right, element.bottom);
+                        // this.DrawDebugRectangles(element.left, element.top, element.right, element.bottom);
+                        this.DrawDebugRectangles(element.left, element.top, element.Width, element.Height);
                     });
                     this.edibleWalls.forEach((element: Rectangle) => {
-                        this.DrawDebugRectangles(element.left, element.top, element.right, element.bottom);
+                        // this.DrawDebugRectangles(element.left, element.top, element.right, element.bottom);
+                        this.DrawDebugRectangles(element.left, element.top, element.Width, element.Height);
                     });
                 }
             }
