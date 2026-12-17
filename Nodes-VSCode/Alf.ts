@@ -32,7 +32,7 @@ class Alf extends DirectionalEnemy {
             this.m_frame = (this.m_frame + 1) % 7;
             this.m_animTimer = 0;
         }
-        this.m_rectangle = new Rectangle(this.m_x + 10, this.m_y, this.m_width, this.m_height, this.m_name);
+        this.m_rectangle = this.ColliderBox;
         this.CheckWallCollisions();
     }
 }
