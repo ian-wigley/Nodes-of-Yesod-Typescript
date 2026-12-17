@@ -22,13 +22,13 @@ class SpringBear extends NonDirectionalEnemy {
 
     public Update(): void {
         this.m_animTimer += 0.1;
-        this.m_offsetX = this.m_frame * 64;
+        this.m_offsetX = this.m_frame * this.m_wide;
         if (this.m_animTimer > 0.4) {
             this.m_frame = (this.m_frame + 1) % 4;
             this.m_animTimer = 0;
         }
         this.CollisionChecks();
-        this.m_rectangle = this.hitbox;
+        this.m_rectangle = this.ColliderBox;
     }
 }
 
