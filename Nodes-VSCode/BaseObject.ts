@@ -4,7 +4,6 @@ import { direction } from "./Direction";
 
 class BaseObject {
 
-
     private readonly hitOffsetX = 10;
     private readonly hitW = 64;
     private readonly hitH = 64;
@@ -13,11 +12,6 @@ class BaseObject {
     private velocityY = 90;
     private dt = 0.016;
     private screen;
-
-    protected get hitbox(): Rectangle {
-        return new Rectangle(this.m_x + this.hitOffsetX, this.m_y, this.hitW, this.hitH, this.m_name);
-    }
-
 
     protected m_texture: HTMLCanvasElement;
     protected m_walls: Array<Rectangle> = [];
@@ -68,11 +62,9 @@ class BaseObject {
         // ---- Horizontal ----
         this.m_x += this.velocityX * this.dt;
         for (const wall of this.m_walls) {
-            if (!this.hitbox.Intersects(wall)) continue;
-
+            if (!this.ColliderBox.Intersects(wall)) continue;
             // console.log('before', this.m_x, this.m_y,
             //     'wall', wall.left, wall.right, wall.top, wall.bottom);
-
             if (this.velocityX > 0) {
                 // moving right, hit wall's left side
                 this.m_x = wall.left - this.hitW - this.hitOffsetX;
@@ -82,14 +74,13 @@ class BaseObject {
                 this.m_x = wall.right - this.hitOffsetX;
                 this.velocityX = Math.abs(this.velocityX);
             }
-
-            console.log('after', this.m_x);
+            // console.log('after', this.m_x);
         }
 
         // ---- Vertical ----
         this.m_y += this.velocityY * this.dt;
         for (const wall of this.m_walls) {
-            if (!this.hitbox.Intersects(wall)) continue;
+            if (!this.ColliderBox.Intersects(wall)) continue;
 
             if (this.velocityY > 0) {
                 // moving down, hit top of obstacle
@@ -141,7 +132,12 @@ class BaseObject {
     public get Y(): number { return this.m_y; }
     public set CharlieY(value: number) { this.m_charlieY = value; }
     public set EdibleWalls(value: Array<Rectangle>) { this.m_edibleWalls = value; }
-    public get BoundingRectangle(): Rectangle { return new Rectangle(this.m_x + 10, this.m_y, this.m_width, this.m_height, this.m_name); }
+    public get BoundingRectangle(): Rectangle {
+        return new Rectangle(this.m_x + 10, this.m_y, this.m_width, this.m_height, this.m_name);
+    }
+    protected get ColliderBox(): Rectangle {
+        return new Rectangle(this.m_x + this.hitOffsetX, this.m_y, this.hitW, this.hitH, this.m_name);
+    }
 }
 
 export = BaseObject;
