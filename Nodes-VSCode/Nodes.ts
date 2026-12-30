@@ -412,11 +412,17 @@ class Nodes {
             }
         }
 
-        if (this.keyboard.left && this.keyboard.jump || this.keyboard.right && this.keyboard.jump) {
-            this.charlie.JumpVal = this.charlie.Y;
-            this.charlie.Somersault = true;
-            this.charlie.Falling = true;
+        if ((this.keyboard.left || this.keyboard.right) && this.keyboard.jump &&
+            !this.charlie.Somersault && !this.charlie.Falling) {
+            this.charlie.StartSomersault(
+                this.keyboard.left ? direction.FACE_LEFT : direction.FACE_RIGHT);
         }
+
+        // if (this.keyboard.left && this.keyboard.jump || this.keyboard.right && this.keyboard.jump) {
+        //     this.charlie.JumpVal = this.charlie.Y;
+        //     this.charlie.Somersault = true;
+        //     this.charlie.Falling = true;
+        // }
 
         // Normal jump !
         if (!this.keyboard.left && !this.keyboard.right && this.keyboard.jump && this.screen.name.includes("BelowMoon") && !this.charlie.Somersault) {
@@ -493,13 +499,14 @@ class Nodes {
     private UpdateVerticalScreens(): void {
         if (this.charlie.Falling) {
             this.charlie.Y += this.charlie.GetVelocityY(2);
-            if (this.charlie.Y >= 430 && !this.charlie.JumpingUp) {
-                this.charlie.Y = 20;
-                this.charlie.Walking = false;
-                this.column += 16;
-                this.clearAll();
-                this.screenChange = true;
-            }
+        }
+        if ((this.charlie.Falling || this.charlie.Somersault) &&
+            this.charlie.Y >= 430 && !this.charlie.JumpingUp) {
+            this.charlie.Y = 20;
+            this.charlie.Walking = false;
+            this.column += 16;
+            this.clearAll();
+            this.screenChange = true;
 
             // To-do Fix ! It gets triggered throughout the entire somersault
             // if (this.charlie.Y <= 15 && !this.upScreen) {
